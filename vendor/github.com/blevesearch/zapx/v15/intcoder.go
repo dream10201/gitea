@@ -34,6 +34,8 @@ type chunkedIntCoder struct {
 	currChunk uint64
 
 	buf []byte
+
+	bytesWritten uint64
 }
 
 // newChunkedIntCoder returns a new chunk int coder which packs data into
@@ -54,6 +56,7 @@ func newChunkedIntCoder(chunkSize uint64, maxDocNum uint64) *chunkedIntCoder {
 // from previous use.  you cannot change the chunk size or max doc num.
 func (c *chunkedIntCoder) Reset() {
 	c.final = c.final[:0]
+	c.bytesWritten = 0
 	c.chunkBuf.Reset()
 	c.currChunk = 0
 	for i := range c.chunkLens {
@@ -71,6 +74,14 @@ func (c *chunkedIntCoder) SetChunkSize(chunkSize uint64, maxDocNum uint64) {
 	} else {
 		c.chunkLens = c.chunkLens[:total]
 	}
+}
+
+func (c *chunkedIntCoder) incrementBytesWritten(val uint64) {
+	c.bytesWritten += val
+}
+
+func (c *chunkedIntCoder) getBytesWritten() uint64 {
+	return c.bytesWritten
 }
 
 // Add encodes the provided integers into the correct chunk for the provided
@@ -116,6 +127,7 @@ func (c *chunkedIntCoder) AddBytes(docNum uint64, buf []byte) error {
 // to be encoded.
 func (c *chunkedIntCoder) Close() {
 	encodingBytes := c.chunkBuf.Bytes()
+	c.incrementBytesWritten(uint64(len(encodingBytes)))
 	c.chunkLens[c.currChunk] = uint64(len(encodingBytes))
 	c.final = append(c.final, encodingBytes...)
 	c.currChunk = uint64(cap(c.chunkLens)) // sentinel to detect double close

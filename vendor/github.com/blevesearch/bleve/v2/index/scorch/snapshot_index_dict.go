@@ -18,7 +18,7 @@ import (
 	"container/heap"
 
 	index "github.com/blevesearch/bleve_index_api"
-	segment "github.com/blevesearch/scorch_segment_api"
+	segment "github.com/blevesearch/scorch_segment_api/v2"
 )
 
 type segmentDictCursor struct {
@@ -28,9 +28,16 @@ type segmentDictCursor struct {
 }
 
 type IndexSnapshotFieldDict struct {
+	cardinality int
+	bytesRead   uint64
+
 	snapshot *IndexSnapshot
 	cursors  []*segmentDictCursor
 	entry    index.DictEntry
+}
+
+func (i *IndexSnapshotFieldDict) BytesRead() uint64 {
+	return i.bytesRead
 }
 
 func (i *IndexSnapshotFieldDict) Len() int { return len(i.cursors) }
@@ -87,6 +94,10 @@ func (i *IndexSnapshotFieldDict) Next() (*index.DictEntry, error) {
 	}
 
 	return &i.entry, nil
+}
+
+func (i *IndexSnapshotFieldDict) Cardinality() int {
+	return i.cardinality
 }
 
 func (i *IndexSnapshotFieldDict) Close() error {

@@ -23,9 +23,9 @@ import (
 	"os"
 	"sort"
 
-	"github.com/RoaringBitmap/roaring"
-	seg "github.com/blevesearch/scorch_segment_api"
-	"github.com/couchbase/vellum"
+	"github.com/RoaringBitmap/roaring/v2"
+	seg "github.com/blevesearch/scorch_segment_api/v2"
+	"github.com/blevesearch/vellum"
 	"github.com/golang/snappy"
 )
 

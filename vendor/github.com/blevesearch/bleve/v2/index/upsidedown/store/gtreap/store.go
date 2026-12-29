@@ -25,8 +25,8 @@ import (
 	"sync"
 
 	"github.com/blevesearch/bleve/v2/registry"
-	"github.com/blevesearch/upsidedown_store_api"
-	"github.com/steveyen/gtreap"
+	"github.com/blevesearch/gtreap"
+	store "github.com/blevesearch/upsidedown_store_api"
 )
 
 const Name = "gtreap"
@@ -78,5 +78,8 @@ func (s *Store) Writer() (store.KVWriter, error) {
 }
 
 func init() {
-	registry.RegisterKVStore(Name, New)
+	err := registry.RegisterKVStore(Name, New)
+	if err != nil {
+		panic(err)
+	}
 }
