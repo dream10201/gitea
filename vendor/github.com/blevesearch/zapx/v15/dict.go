@@ -17,10 +17,10 @@ package zap
 import (
 	"fmt"
 
-	"github.com/RoaringBitmap/roaring"
+	"github.com/RoaringBitmap/roaring/v2"
 	index "github.com/blevesearch/bleve_index_api"
-	segment "github.com/blevesearch/scorch_segment_api"
-	"github.com/couchbase/vellum"
+	segment "github.com/blevesearch/scorch_segment_api/v2"
+	"github.com/blevesearch/vellum"
 )
 
 // Dictionary is the zap representation of the term dictionary
@@ -30,6 +30,8 @@ type Dictionary struct {
 	fieldID   uint16
 	fst       *vellum.FST
 	fstReader *vellum.Reader
+
+	bytesRead uint64
 }
 
 // represents an immutable, empty dictionary
@@ -44,6 +46,13 @@ func (d *Dictionary) PostingsList(term []byte, except *roaring.Bitmap,
 		preallocPL = pl
 	}
 	return d.postingsList(term, except, preallocPL)
+}
+
+func (d *Dictionary) Cardinality() int {
+	if d.fst != nil {
+		return d.fst.Len()
+	}
+	return 0
 }
 
 func (d *Dictionary) postingsList(term []byte, except *roaring.Bitmap, rv *PostingsList) (*PostingsList, error) {
@@ -106,7 +115,7 @@ func (d *Dictionary) Contains(key []byte) (bool, error) {
 
 // AutomatonIterator returns an iterator which only visits terms
 // having the the vellum automaton and start/end key range
-func (d *Dictionary) AutomatonIterator(a vellum.Automaton,
+func (d *Dictionary) AutomatonIterator(a segment.Automaton,
 	startKeyInclusive, endKeyExclusive []byte) segment.DictionaryIterator {
 	if d.fst != nil {
 		rv := &DictionaryIterator{
@@ -123,6 +132,22 @@ func (d *Dictionary) AutomatonIterator(a vellum.Automaton,
 		return rv
 	}
 	return emptyDictionaryIterator
+}
+
+func (d *Dictionary) incrementBytesRead(val uint64) {
+	d.bytesRead += val
+}
+
+func (d *Dictionary) BytesRead() uint64 {
+	return d.bytesRead
+}
+
+func (d *Dictionary) ResetBytesRead(val uint64) {
+	d.bytesRead = val
+}
+
+func (d *Dictionary) BytesWritten() uint64 {
+	return 0
 }
 
 // DictionaryIterator is an iterator for term dictionary

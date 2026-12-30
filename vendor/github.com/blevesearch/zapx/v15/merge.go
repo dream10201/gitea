@@ -23,9 +23,9 @@ import (
 	"os"
 	"sort"
 
-	"github.com/RoaringBitmap/roaring"
-	seg "github.com/blevesearch/scorch_segment_api"
-	"github.com/couchbase/vellum"
+	"github.com/RoaringBitmap/roaring/v2"
+	seg "github.com/blevesearch/scorch_segment_api/v2"
+	"github.com/blevesearch/vellum"
 	"github.com/golang/snappy"
 )
 
@@ -591,6 +591,10 @@ func writePostings(postings *roaring.Bitmap, tfEncoder, locEncoder *chunkedIntCo
 	use1HitEncoding func(uint64) (bool, uint64, uint64),
 	w *CountHashWriter, bufMaxVarintLen64 []byte) (
 	offset uint64, err error) {
+	if postings == nil {
+		return 0, nil
+	}
+
 	termCardinality := postings.GetCardinality()
 	if termCardinality <= 0 {
 		return 0, nil
@@ -719,6 +723,10 @@ func mergeStoredAndRemap(segments []*SegmentBase, drops []*roaring.Bitmap,
 			}
 			err := segment.visitStoredFields(vdc, docNum, func(field string, typ byte, value []byte, pos []uint64) bool {
 				fieldID := int(fieldsMap[field]) - 1
+				if fieldID < 0 {
+					// no entry for field in fieldsMap
+					return false
+				}
 				vals[fieldID] = append(vals[fieldID], value)
 				typs[fieldID] = append(typs[fieldID], typ)
 

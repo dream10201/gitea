@@ -14,7 +14,7 @@
 
 package scorch
 
-import segment "github.com/blevesearch/scorch_segment_api"
+import segment "github.com/blevesearch/scorch_segment_api/v2"
 
 type emptyPostingsIterator struct{}
 
@@ -29,5 +29,13 @@ func (e *emptyPostingsIterator) Advance(uint64) (segment.Posting, error) {
 func (e *emptyPostingsIterator) Size() int {
 	return 0
 }
+
+func (e *emptyPostingsIterator) BytesRead() uint64 {
+	return 0
+}
+
+func (e *emptyPostingsIterator) ResetBytesRead(uint64) {}
+
+func (e *emptyPostingsIterator) BytesWritten() uint64 { return 0 }
 
 var anEmptyPostingsIterator = &emptyPostingsIterator{}

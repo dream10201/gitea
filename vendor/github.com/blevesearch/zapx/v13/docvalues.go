@@ -23,7 +23,7 @@ import (
 	"sort"
 
 	index "github.com/blevesearch/bleve_index_api"
-	segment "github.com/blevesearch/scorch_segment_api"
+	segment "github.com/blevesearch/scorch_segment_api/v2"
 	"github.com/golang/snappy"
 )
 
@@ -40,6 +40,18 @@ type docVisitState struct {
 	dvrs    map[uint16]*docValueReader
 	segment *SegmentBase
 }
+
+// No-op implementations for DiskStatsReporter interface.
+// Supported only in v15
+func (d *docVisitState) BytesRead() uint64 {
+	return 0
+}
+
+func (d *docVisitState) BytesWritten() uint64 {
+	return 0
+}
+
+func (d *docVisitState) ResetBytesRead(val uint64) {}
 
 type docValueReader struct {
 	field          string

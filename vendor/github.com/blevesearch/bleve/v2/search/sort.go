@@ -21,13 +21,17 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/blevesearch/bleve/v2/geo"
 	"github.com/blevesearch/bleve/v2/numeric"
+	"github.com/blevesearch/bleve/v2/util"
 )
 
-var HighTerm = strings.Repeat(string([]byte{0xff}), 10)
-var LowTerm = string([]byte{0x00})
+var (
+	HighTerm = strings.Repeat(string(utf8.MaxRune), 3)
+	LowTerm  = string([]byte{0x00})
+)
 
 type SearchSort interface {
 	UpdateVisitor(field string, term []byte)
@@ -45,10 +49,15 @@ type SearchSort interface {
 
 func ParseSearchSortObj(input map[string]interface{}) (SearchSort, error) {
 	descending, ok := input["desc"].(bool)
+	if !ok {
+		descending = false
+	}
+
 	by, ok := input["by"].(string)
 	if !ok {
 		return nil, fmt.Errorf("search sort must specify by")
 	}
+
 	switch by {
 	case "id":
 		return &SortDocID{
@@ -163,10 +172,10 @@ func ParseSearchSortString(input string) SearchSort {
 func ParseSearchSortJSON(input json.RawMessage) (SearchSort, error) {
 	// first try to parse it as string
 	var sortString string
-	err := json.Unmarshal(input, &sortString)
+	err := util.UnmarshalJSON(input, &sortString)
 	if err != nil {
 		var sortObj map[string]interface{}
-		err = json.Unmarshal(input, &sortObj)
+		err = util.UnmarshalJSON(input, &sortObj)
 		if err != nil {
 			return nil, err
 		}
@@ -344,11 +353,12 @@ const (
 )
 
 // SortField will sort results by the value of a stored field
-//   Field is the name of the field
-//   Descending reverse the sort order (default false)
-//   Type allows forcing of string/number/date behavior (default auto)
-//   Mode controls behavior for multi-values fields (default first)
-//   Missing controls behavior of missing values (default last)
+//
+//	Field is the name of the field
+//	Descending reverse the sort order (default false)
+//	Type allows forcing of string/number/date behavior (default auto)
+//	Mode controls behavior for multi-values fields (default first)
+//	Missing controls behavior of missing values (default last)
 type SortField struct {
 	Field   string
 	Desc    bool
@@ -609,7 +619,8 @@ var maxDistance = string(numeric.MustNewPrefixCodedInt64(math.MaxInt64, 0))
 // NewSortGeoDistance creates SearchSort instance for sorting documents by
 // their distance from the specified point.
 func NewSortGeoDistance(field, unit string, lon, lat float64, desc bool) (
-	*SortGeoDistance, error) {
+	*SortGeoDistance, error,
+) {
 	rv := &SortGeoDistance{
 		Field: field,
 		Desc:  desc,
@@ -627,8 +638,9 @@ func NewSortGeoDistance(field, unit string, lon, lat float64, desc bool) (
 
 // SortGeoDistance will sort results by the distance of an
 // indexed geo point, from the provided location.
-//   Field is the name of the field
-//   Descending reverse the sort order (default false)
+//
+//	Field is the name of the field
+//	Descending reverse the sort order (default false)
 type SortGeoDistance struct {
 	Field    string
 	Desc     bool
